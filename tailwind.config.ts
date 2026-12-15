@@ -4,7 +4,7 @@ export default {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: { stone: { 50: "#0a0908", 100: "#171411", 200: "#2a2520", 300: "#3b352e", 400: "#6e665b", 500: "#a39a8d", 600: "#bdb5a8", 700: "#d6cfc3", 800: "#e8e2d8", 900: "#f4f0e8" } },
+      colors: { stone: { 50: "#211713", 100: "#2c1e18", 200: "#493027", 300: "#5a3c2e", 400: "#8c6f5c", 500: "#b39a85", 600: "#c9b19b", 700: "#dcc6b0", 800: "#ead8c6", 900: "#F0DFCE" } },
       borderColor: { DEFAULT: "rgba(255,255,255,0.09)" },
     },
   },
