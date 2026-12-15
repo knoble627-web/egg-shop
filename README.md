@@ -1,4 +1,4 @@
-# Egg Shop Management System (Phase 7b, mocha palette)
+# Egg Shop Management System (Phase 8, app-style mobile layout)
 Next.js + TypeScript + Tailwind + Supabase.
 
 Included: sign in, dashboard (stock + today sales/cash/credit), products, inventory + stock receiving, POS (trays/half-trays/loose, split payments, credit, change), printable receipts, customers, repayments, debts, statements.

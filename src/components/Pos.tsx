@@ -80,7 +80,7 @@ export default function Pos({ products, customers, canDiscount }: { products: P[
           </div>
         ))}
       </div>
-      <div className="card h-fit space-y-4">
+      <div id="cart" className="card h-fit space-y-4">
         <div className="font-semibold">Current sale</div>
         {cart.length === 0 && <p className="text-sm text-stone-500">Tap a product button to add it.</p>}
         {cart.map((l, i) => { const p = byId.get(l.product_id)!; return (
@@ -121,6 +121,8 @@ export default function Pos({ products, customers, canDiscount }: { products: P[
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <button type="button" className="btn w-full py-3 text-base" disabled={pending || cart.length === 0} onClick={submit}>{pending ? "Saving..." : "Confirm sale"}</button>
       </div>
+      {cart.length > 0 && (
+        <div className="posbar md:hidden"><div><div className="text-xs text-stone-500">{cart.reduce((a, l) => a + l.quantity, 0)} items</div><div className="text-lg font-bold">{money(total)}</div></div><a href="#cart" className="btn">Checkout</a></div>)}
     </div>
   );
 }
