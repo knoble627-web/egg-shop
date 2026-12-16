@@ -41,12 +41,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/dashboard", label: "Dashboard", icon: "home" },
     { href: "/pos", label: "Point of Sale", icon: "plus" },
     { href: "/inventory", label: "Inventory", icon: "box" },
+    { href: "/scan", label: "Egg Scanner", icon: "camera" },
     { href: "/sales", label: "Sales", icon: "receipt" },
     { href: "/customers", label: "Customers", icon: "users" },
-    ...(role !== "attendant" ? [{ href: "/debts", label: "Debts", icon: "wallet" }, { href: "/expenses", label: "Expenses", icon: "tag" }, { href: "/reports", label: "Reports", icon: "chart" },
+    ...(role !== "attendant" ? [{ href: "/debts", label: "Debts", icon: "wallet" }, { href: "/expenses", label: "Expenses", icon: "tag" }, { href: "/reports", label: "Reports", icon: "chart" }, { href: "/stock-counts", label: "Stock counts", icon: "check" },
       { href: "/health", label: openAlerts > 0 ? `Health (${openAlerts})` : "Health Monitor", icon: "shield" }] : []),
     ...(reviewAdmin ? [{ href: "/review", label: "Claude Review", icon: "spark" }] : []),
-    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }] : []),
+    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }, { href: "/training", label: "Training photos", icon: "camera" }] : []),
   ];
   const liveTables = role === "attendant" ? ["sales", "payments", "inventory"] : ["sales", "payments", "inventory", "expenses", "anomaly_alerts"];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", hour: "numeric", hour12: false }).format(new Date())) % 24;

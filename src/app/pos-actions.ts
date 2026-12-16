@@ -9,6 +9,7 @@ import { normalizeKePhone } from "@/lib/phone";
 const saleSchema = z.object({
   customer_id: z.string().uuid().nullable(),
   discount: z.number().min(0),
+  scan_ids: z.array(z.string().uuid()).max(10).optional(),
   items: z.array(z.object({ product_id: z.string().uuid(), unit: z.enum(["tray", "half_tray", "loose"]), quantity: z.number().int().positive() })).min(1),
   payments: z.array(z.object({ method: z.enum(["cash", "mpesa", "bank"]), amount: z.number().positive(), ref: z.string().max(40).optional() })),
 });
@@ -24,6 +25,7 @@ export async function confirmSaleAction(payload: unknown): Promise<{ error: stri
     p_payments: p.data.payments.map((x) => ({ method: x.method, amount: x.amount, mpesa_ref: x.ref ?? null })),
   });
   if (error) return { error: error.message.includes("payments_mpesa_ref_uniq") ? "That M-Pesa code was already used on another payment." : error.message };
+  if (p.data.scan_ids?.length) await supabase.rpc("link_scans_to_sale", { p_sale: data, p_scans: p.data.scan_ids }); // best effort: never blocks the sale
   revalidatePath("/dashboard"); revalidatePath("/inventory");
   redirect(`/receipt/${data}`);
 }

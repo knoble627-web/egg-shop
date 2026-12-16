@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { confirmSaleAction } from "@/app/pos-actions";
 
 type P = { id: string; name: string; eggs_per_tray: number; price_tray: number; price_half_tray: number; price_loose: number; qty: number };
@@ -19,6 +19,15 @@ export default function Pos({ products, customers, canDiscount }: { products: P[
   const [pays, setPays] = useState<Pay[]>([]);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [scanIds, setScanIds] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("pos_draft"); if (!raw) return; sessionStorage.removeItem("pos_draft");
+      const d = JSON.parse(raw) as { items: Line[]; scanIds?: string[] };
+      const ok = d.items.filter((l) => products.some((p) => p.id === l.product_id) && ["tray", "half_tray", "loose"].includes(l.unit) && l.quantity > 0);
+      if (ok.length) setCart(ok); if (d.scanIds) setScanIds(d.scanIds);
+    } catch { /* ignore a damaged draft */ }
+  }, [products]);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   const add = (product_id: string, unit: Unit) => setCart((c) => {
@@ -58,7 +67,7 @@ export default function Pos({ products, customers, canDiscount }: { products: P[
     for (const l of cart) { const p = byId.get(l.product_id)!; if (used(p.id) > p.qty) return setError(`Not enough ${p.name} in stock (${p.qty} eggs available).`); }
     start(async () => {
       const r = await confirmSaleAction({
-        customer_id: customer || null, discount: disc, items: cart,
+        customer_id: customer || null, discount: disc, items: cart, scan_ids: scanIds,
         payments: calc.kept.map((k) => ({ method: k.method, amount: k.amt, ref: k.ref.trim() || undefined })),
       });
       if (r?.error) setError(r.error);
@@ -68,6 +77,7 @@ export default function Pos({ products, customers, canDiscount }: { products: P[
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-3">
+        <a href="/scan?mode=pos" className="btn-ghost w-full py-3">📷 Scan eggs with the camera</a>
         {products.length === 0 && <p className="text-sm text-stone-500">No active products yet.</p>}
         {products.map((p) => (
           <div key={p.id} className="card">

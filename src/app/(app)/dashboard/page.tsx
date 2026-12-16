@@ -42,7 +42,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     { label: "Your sales today", value: salesToday, kes: true, sub: `${(ts ?? []).length} sale(s)` },
     { label: "Eggs in stock", value: totalEggs, sub: `${(totalEggs / 30).toFixed(1)} trays` },
   ];
-  const qa = [{ href: "/pos", label: "New sale", icon: "plus", hi: true }, { href: "/inventory", label: "Stock", icon: "box" },
+  const qa = [{ href: "/pos", label: "New sale", icon: "plus", hi: true }, { href: "/scan", label: "Scan eggs", icon: "camera" }, { href: "/inventory", label: "Stock", icon: "box" },
     ...(mgr ? [{ href: "/expenses", label: "Expense", icon: "tag" }] : []), { href: "/customers", label: "Customers", icon: "users" },
     ...(mgr ? [{ href: "/reports", label: "Reports", icon: "chart" }, { href: "/debts", label: "Debts", icon: "wallet" }] : [])];
   const stat = (t: string, v: string, s?: string) => <div className="card"><div className="label">{t}</div><div className="text-2xl font-bold">{v}</div>{s && <div className="text-xs text-stone-500">{s}</div>}</div>;

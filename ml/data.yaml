@@ -1,0 +1,7 @@
+# Dataset config for training. Paths are relative to this file. Roboflow/CVAT YOLOv8 exports already follow this layout.
+path: ./dataset
+train: train/images
+val: valid/images
+test: test/images
+names:
+  0: egg
