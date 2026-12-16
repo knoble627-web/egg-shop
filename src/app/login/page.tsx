@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -32,7 +33,8 @@ export default function Login() {
         {msg && <p className="text-sm text-red-700">{msg}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? "Please wait..." : mode === "in" ? "Sign in" : "Create account"}</button>
       </form>
-      <button className="mt-4 text-sm text-amber-700 underline" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
+      <Link href="/forgot" className="mt-4 block text-sm text-stone-500 underline">Forgot password?</Link>
+      <button className="mt-3 text-sm text-amber-700 underline" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
         {mode === "in" ? "First time? Create the owner account" : "Already have an account? Sign in"}
       </button>
     </div></main>

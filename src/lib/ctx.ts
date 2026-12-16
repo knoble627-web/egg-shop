@@ -8,7 +8,7 @@ export async function getCtx() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: m } = await supabase.from("business_members").select("business_id, role, businesses(name)")
-    .eq("user_id", user.id).eq("active", true).limit(1).maybeSingle();
+    .eq("user_id", user.id).eq("active", true).order("business_id").limit(1).maybeSingle();
   const businessId = (m?.business_id as string | undefined) ?? null;
   const role = (m?.role as Role | undefined) ?? null;
   const bizName = ((m as any)?.businesses?.name as string | undefined) ?? "";

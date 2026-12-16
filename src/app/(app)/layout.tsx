@@ -3,6 +3,7 @@ import { MobileNav } from "@/components/MobileNav";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { getCtx } from "@/lib/ctx";
 import { createBusiness, signOut } from "@/app/actions";
+import { SubmitButton } from "@/components/SubmitButton";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <p className="mb-6 text-sm text-stone-500">You will be the Owner of this business.</p>
         <form action={createBusiness} className="card space-y-4">
           <div><label className="label">Business name</label><input name="name" className="input" required minLength={2} placeholder="e.g. Njeri Fresh Eggs" /></div>
-          <button className="btn w-full">Create shop</button>
+          <SubmitButton>Create shop</SubmitButton>
         </form>
       </main>
     );
@@ -46,8 +47,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/customers", label: "Customers", icon: "users" },
     ...(role !== "attendant" ? [{ href: "/debts", label: "Debts", icon: "wallet" }, { href: "/expenses", label: "Expenses", icon: "tag" }, { href: "/reports", label: "Reports", icon: "chart" }, { href: "/stock-counts", label: "Stock counts", icon: "check" },
       { href: "/health", label: openAlerts > 0 ? `Health (${openAlerts})` : "Health Monitor", icon: "shield" }] : []),
+    { href: "/account", label: "My account", icon: "staff" },
     ...(reviewAdmin ? [{ href: "/review", label: "Claude Review", icon: "spark" }] : []),
-    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }, { href: "/training", label: "Training photos", icon: "camera" }] : []),
+    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }, { href: "/training", label: "Training photos", icon: "camera" }, { href: "/settings/reports", label: "Daily report emails", icon: "chart" }] : []),
   ];
   const liveTables = role === "attendant" ? ["sales", "payments", "inventory"] : ["sales", "payments", "inventory", "expenses", "anomaly_alerts"];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", hour: "numeric", hour12: false }).format(new Date())) % 24;
