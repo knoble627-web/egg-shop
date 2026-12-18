@@ -21,7 +21,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
   const [model, setModel] = useState<"loading" | "ready" | "none" | "error">("loading");
   const [cam, setCam] = useState<"off" | "on" | "denied">("off");
   const [live, setLive] = useState<Box[]>([]), [liveN, setLiveN] = useState(0), [dim, setDim] = useState({ w: 1280, h: 720 });
-  const [cloud, setCloud] = useState<{ on: boolean; model?: string }>({ on: false }), [engine, setEngine] = useState<"local" | "cloud" | "manual">("manual"), [counting, setCounting] = useState(false);
+  const [cloud, setCloud] = useState<{ on: boolean; model?: string; problem?: string }>({ on: false }), [engine, setEngine] = useState<"local" | "cloud" | "manual">("manual"), [counting, setCounting] = useState(false);
   const [frozen, setFrozen] = useState(false), [items, setItems] = useState<Item[]>([]), [hidden, setHidden] = useState(0);
   const [productId, setProductId] = useState(products[0]?.id ?? ""), [msg, setMsg] = useState(""), [saving, setSaving] = useState(false);
   const product = products.find((p) => p.id === productId);
@@ -42,7 +42,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
     return () => stream.current?.getTracks().forEach((t) => t.stop());
   }, []);
 
-  useEffect(() => { fetch("/api/count-eggs").then((r) => (r.ok ? r.json() : null)).then((d) => d && setCloud({ on: !!d.configured, model: d.model ?? undefined })).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/count-eggs").then((r) => (r.ok ? r.json() : null)).then((d) => d && setCloud({ on: !!d.configured, model: d.model ?? undefined, problem: d.problem ?? undefined })).catch(() => {}); }, []);
 
   // Optional cloud counter: the photo is shrunk, sent to OUR server, which asks Roboflow. The key never reaches the browser.
   const cloudDetect = async (c: HTMLCanvasElement): Promise<Box[]> => {
@@ -153,7 +153,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
         {model === "loading" && <span>Loading the egg detector…</span>}
         {model === "ready" && <span>🟢 Egg detector ready ({manifest.current?.name} v{manifest.current?.version}). Counts are suggestions: always check them.</span>}
         {model !== "ready" && model !== "loading" && cloud.on && <span>☁ <b>Cloud egg counter is on.</b> After you tap Capture, the photo is sent securely to our server and Roboflow to count the eggs, then you check and correct the result. Photos are not saved.</span>}
-        {model === "none" && !cloud.on && <span>🟠 <b>No trained egg model is installed yet</b>, so automatic detection is off. You can still use the camera and <b>tap each egg</b> to count it. Training instructions are in the project's <code>ml/</code> folder.</span>}
+        {model === "none" && !cloud.on && <span>🟠 <b>No trained egg model is installed yet</b>, so automatic detection is off. You can still use the camera and <b>tap each egg</b> to count it.{cloud.problem ? <> <i>Cloud counter: {cloud.problem}.</i></> : null} Training instructions are in the project's <code>ml/</code> folder.</span>}
         {model === "error" && !cloud.on && <span>🔴 The egg detector failed to load, so manual tap-counting is used. Check the model files.</span>}
       </div>
 

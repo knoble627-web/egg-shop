@@ -20,13 +20,16 @@ async function staffId() {
 }
 // Roboflow accepts "project/version" (e.g. egg-detection-nsg7k/3) or "workspace/model-id" (newer models). Letters, digits . _ - only, so nothing else can reach the URL.
 const MODEL_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
-const settings = () => ({ key: process.env.ROBOFLOW_API_KEY ?? "", model: process.env.ROBOFLOW_MODEL_ID ?? "" });
+// Trim spaces and stray quote marks that pasted/imported values sometimes carry
+const clean = (v: string | undefined) => (v ?? "").trim().replace(/^["']|["']$/g, "").trim();
+const settings = () => ({ key: clean(process.env.ROBOFLOW_API_KEY), model: clean(process.env.ROBOFLOW_MODEL_ID) });
 
 export async function GET() {
   if (!(await staffId())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { key, model } = settings();
   const ok = !!key && MODEL_RE.test(model);
-  return NextResponse.json({ configured: ok, model: ok ? model : null });
+  const problem = ok ? null : !key && !model ? "ROBOFLOW_API_KEY and ROBOFLOW_MODEL_ID are both missing on the server" : !key ? "ROBOFLOW_API_KEY is missing on the server" : !model ? "ROBOFLOW_MODEL_ID is missing on the server" : "ROBOFLOW_MODEL_ID has an unexpected format";
+  return NextResponse.json({ configured: ok, model: ok ? model : null, problem });
 }
 
 export async function POST(req: NextRequest) {
