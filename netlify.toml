@@ -1,0 +1,8 @@
+# Build command and publish directory are set in the Netlify project settings.
+
+[build.environment]
+  # These values are not secret: the Supabase URL and publishable key are meant to be public
+  # (Next.js inlines NEXT_PUBLIC_* into the browser bundle), and the SMTP host, site URL and
+  # admin email address appear in .env.example and the database seed migrations.
+  # Real secrets (ANTHROPIC_API_KEY, SMTP_PASS, CRON_SECRET, ...) are still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,SITE_URL,SMTP_HOST,SMTP_PORT,SMTP_USER"
