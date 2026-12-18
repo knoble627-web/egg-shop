@@ -1,4 +1,4 @@
-# Egg Shop Management System (Phase 10, password reset + daily reports)
+# Egg Shop Management System (Phase 11, cloud egg counter option)
 Next.js + TypeScript + Tailwind + Supabase.
 
 Included: sign in, dashboard (stock + today sales/cash/credit), products, inventory + stock receiving, POS (trays/half-trays/loose, split payments, credit, change), printable receipts, customers, repayments, debts, statements.

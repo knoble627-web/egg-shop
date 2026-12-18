@@ -45,3 +45,15 @@ Look at "within ±1". Aim for 95%+ on photos the model has never seen, in your r
 - Always glance at the count: tap wrong boxes to remove them and tap missed eggs to add them.
 - Stock never changes from a scan. Sales deduct only when confirmed; stock counts need approval.
 - Retrain when you start selling a new egg type, packaging, or lighting.
+
+---
+# Option B: cloud counter with Roboflow (counts today, no training needed to start)
+The app can send a captured photo to Roboflow's hosted API through its own server route (`/api/count-eggs`). The Roboflow key never reaches the phone.
+1. Free account at roboflow.com. Settings > API keys > copy your key.
+2. Pick a model: universe.roboflow.com > search "egg counter" > open a model > note its **Model ID** (`project/version`). Use "Try this model" with YOUR tray photos first.
+   Check the licence and judge accuracy yourself; public models were trained on other people's eggs and trays.
+3. Set on the server (Netlify environment variables): `ROBOFLOW_API_KEY` and `ROBOFLOW_MODEL_ID` (optional: `ROBOFLOW_CONFIDENCE`, `ROBOFLOW_OVERLAP`, `ROBOFLOW_CLASSES`).
+4. Redeploy. The scanner shows "Cloud egg counter is on". It counts after you tap Capture (not live), because every call uses Roboflow credits.
+A locally installed model (Option A) always takes priority over the cloud counter.
+You can also label and train your own model inside Roboflow's website instead of Colab, then use that model's ID here.
+Notes: photos leave the device to Roboflow; calls are billed in credits per image; keep a credit limit in the Roboflow dashboard.

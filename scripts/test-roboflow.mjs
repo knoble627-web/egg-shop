@@ -1,0 +1,12 @@
+import { execSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
+mkdirSync("/tmp/rf-test", { recursive: true });
+execSync("npx tsc src/lib/roboflow.ts --outDir /tmp/rf-test --module esnext --target es2020 --skipLibCheck", { stdio: "inherit" });
+writeFileSync("/tmp/rf-test/package.json", '{"type":"module"}');
+const { toBoxes } = await import("/tmp/rf-test/roboflow.js");
+const b = toBoxes([{ x: 100, y: 200, width: 40, height: 60, confidence: 0.9, class: "egg" }, { x: 1, y: 1, width: 5, height: 5, confidence: 0.8, class: "dirty" }, { x: NaN, y: 1, width: 5, height: 5, confidence: 0.8 }]);
+assert.equal(b.length, 2, "bad prediction dropped");
+assert.deepEqual(b[0], { x1: 80, y1: 170, x2: 120, y2: 230, score: 0.9 }, "centre box converted to corners");
+assert.equal(toBoxes([{ x: 1, y: 1, width: 5, height: 5, confidence: 0.8, class: "dirty" }, { x: 9, y: 9, width: 5, height: 5, confidence: 0.7, class: "Egg" }], ["egg"]).length, 1, "class filter, case-insensitive");
+console.log("ROBOFLOW MAPPING TESTS PASSED");
