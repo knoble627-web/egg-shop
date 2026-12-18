@@ -29,7 +29,9 @@ export async function GET() {
   const { key, model } = settings();
   const ok = !!key && MODEL_RE.test(model);
   const problem = ok ? null : !key && !model ? "ROBOFLOW_API_KEY and ROBOFLOW_MODEL_ID are both missing on the server" : !key ? "ROBOFLOW_API_KEY is missing on the server" : !model ? "ROBOFLOW_MODEL_ID is missing on the server" : "ROBOFLOW_MODEL_ID has an unexpected format";
-  return NextResponse.json({ configured: ok, model: ok ? model : null, problem });
+  const ai = !!clean(process.env.ANTHROPIC_API_KEY);
+  const pref = clean(process.env.COUNTER_ENGINE).toLowerCase();
+  return NextResponse.json({ configured: ok, model: ok ? model : null, problem, ai, preferred: pref === "roboflow" && ok ? "roboflow" : ai ? "claude" : "roboflow" });
 }
 
 export async function POST(req: NextRequest) {

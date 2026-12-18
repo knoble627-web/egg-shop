@@ -21,7 +21,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
   const [model, setModel] = useState<"loading" | "ready" | "none" | "error">("loading");
   const [cam, setCam] = useState<"off" | "on" | "denied">("off");
   const [live, setLive] = useState<Box[]>([]), [liveN, setLiveN] = useState(0), [dim, setDim] = useState({ w: 1280, h: 720 });
-  const [cloud, setCloud] = useState<{ on: boolean; model?: string; problem?: string }>({ on: false }), [engine, setEngine] = useState<"local" | "cloud" | "manual">("manual"), [counting, setCounting] = useState(false);
+  const [cloud, setCloud] = useState<{ on: boolean; model?: string; problem?: string; ai?: boolean }>({ on: false }), [engine, setEngine] = useState<"local" | "cloud" | "claude" | "manual">("manual"), [choice, setChoice] = useState<"claude" | "roboflow">("claude"), [counting, setCounting] = useState(false);
   const [frozen, setFrozen] = useState(false), [items, setItems] = useState<Item[]>([]), [hidden, setHidden] = useState(0);
   const [productId, setProductId] = useState(products[0]?.id ?? ""), [msg, setMsg] = useState(""), [saving, setSaving] = useState(false);
   const product = products.find((p) => p.id === productId);
@@ -42,7 +42,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
     return () => stream.current?.getTracks().forEach((t) => t.stop());
   }, []);
 
-  useEffect(() => { fetch("/api/count-eggs").then((r) => (r.ok ? r.json() : null)).then((d) => d && setCloud({ on: !!d.configured, model: d.model ?? undefined, problem: d.problem ?? undefined })).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/count-eggs").then((r) => (r.ok ? r.json() : null)).then((d) => d && (setCloud({ on: !!d.configured, model: d.model ?? undefined, problem: d.problem ?? undefined, ai: !!d.ai }), setChoice(d.preferred === "roboflow" ? "roboflow" : "claude"))).catch(() => {}); }, []);
 
   // Optional cloud counter: the photo is shrunk, sent to OUR server, which asks Roboflow. The key never reaches the browser.
   const cloudDetect = async (c: HTMLCanvasElement): Promise<Box[]> => {
@@ -54,6 +54,17 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
     if (!r.ok) throw new Error(d.error ?? "request failed");
     const sx = c.width / d.width, sy = c.height / d.height;
     return (d.boxes as Box[]).map((b) => ({ x1: b.x1 * sx, y1: b.y1 * sy, x2: b.x2 * sx, y2: b.y2 * sy, score: b.score }));
+  };
+
+  // Claude counts the eggs and returns each egg's position as fractions of the photo
+  const aiDetect = async (c: HTMLCanvasElement): Promise<Box[]> => {
+    const k = Math.min(1, 1280 / Math.max(c.width, c.height)), t = document.createElement("canvas");
+    t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d")!.drawImage(c, 0, 0, t.width, t.height);
+    const blob: Blob = await new Promise((res, rej) => t.toBlob((b) => (b ? res(b) : rej(new Error("could not prepare the photo"))), "image/jpeg", 0.85));
+    const fd = new FormData(); fd.append("image", blob, "tray.jpg");
+    const r = await fetch("/api/count-eggs-ai", { method: "POST", body: fd }), d = await r.json();
+    if (!r.ok) throw new Error(d.error ?? "request failed");
+    return (d.boxes as Box[]).map((b) => ({ x1: b.x1 * c.width, y1: b.y1 * c.height, x2: b.x2 * c.width, y2: b.y2 * c.height, score: b.score }));
   };
 
   const openCamera = async () => {
@@ -100,11 +111,13 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
   const freeze = async () => {
     const v = video.current!, c = snap.current!; c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext("2d")!.drawImage(v, 0, 0); setDim({ w: c.width, h: c.height });
-    let dets: Box[] = [], eng: "local" | "cloud" | "manual" = "manual", note = "";
+    let dets: Box[] = [], eng: "local" | "cloud" | "claude" | "manual" = "manual", note = "";
     if (model === "ready") { try { dets = await infer(c, c.width, c.height); } catch { dets = live; } eng = "local"; }
-    else if (cloud.on) {
+    else if (cloud.on || cloud.ai) {
+      const use = cloud.on && cloud.ai ? choice : cloud.ai ? "claude" : "roboflow";
       setCounting(true);
-      try { dets = await cloudDetect(c); eng = "cloud"; } catch (e: any) { note = `Automatic counting failed (${e?.message ?? "error"}). Tap each egg to count them instead.`; }
+      try { dets = use === "claude" ? await aiDetect(c) : await cloudDetect(c); eng = use === "claude" ? "claude" : "cloud"; }
+      catch (e: any) { note = `Automatic counting failed (${e?.message ?? "error"}). Tap each egg to count them instead.`; }
       setCounting(false);
     }
     setEngine(eng);
@@ -133,7 +146,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
     setSaving(true); setMsg("");
     const sb = createClient();
     const { data: scanId, error } = await sb.rpc("record_scan", { p_business: businessId, p_purpose: mode === "pos" ? "pos" : "stock_count", p_product: product.id,
-      p_detected: engine !== "manual" ? detected : null, p_corrected: count, p_model: engine === "local" ? `${manifest.current!.name}@${manifest.current!.version}` : engine === "cloud" ? `roboflow:${cloud.model ?? "model"}` : "manual", p_conf: avgConf, p_low: lowConf });
+      p_detected: engine !== "manual" ? detected : null, p_corrected: count, p_model: engine === "local" ? `${manifest.current!.name}@${manifest.current!.version}` : engine === "cloud" ? `roboflow:${cloud.model ?? "model"}` : engine === "claude" ? "claude-vision" : "manual", p_conf: avgConf, p_low: lowConf });
     if (error) { setSaving(false); return setMsg(error.message); }
     if (mode === "pos") {
       const lines = [...(trays > 0 ? [{ product_id: product.id, unit: "tray", quantity: trays }] : []), ...(loose > 0 ? [{ product_id: product.id, unit: "loose", quantity: loose }] : [])];
@@ -152,9 +165,10 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
       <div className="card text-sm">
         {model === "loading" && <span>Loading the egg detector…</span>}
         {model === "ready" && <span>🟢 Egg detector ready ({manifest.current?.name} v{manifest.current?.version}). Counts are suggestions: always check them.</span>}
-        {model !== "ready" && model !== "loading" && cloud.on && <span>☁ <b>Cloud egg counter is on.</b> After you tap Capture, the photo is sent securely to our server and Roboflow to count the eggs, then you check and correct the result. Photos are not saved.</span>}
-        {model === "none" && !cloud.on && <span>🟠 <b>No trained egg model is installed yet</b>, so automatic detection is off. You can still use the camera and <b>tap each egg</b> to count it.{cloud.problem ? <> <i>Cloud counter: {cloud.problem}.</i></> : null} Training instructions are in the project's <code>ml/</code> folder.</span>}
-        {model === "error" && !cloud.on && <span>🔴 The egg detector failed to load, so manual tap-counting is used. Check the model files.</span>}
+        {model !== "ready" && model !== "loading" && (cloud.on || cloud.ai) && <span>☁ <b>Automatic counting is on</b> ({(cloud.on && cloud.ai ? choice : cloud.ai ? "claude" : "roboflow") === "claude" ? "Claude AI" : "Roboflow model"}). After you tap Capture, the photo is sent securely to our server and the counting service, then you check and correct the result. Photos are not saved.
+          {cloud.on && cloud.ai && <> Counter: <select className="input !inline-block !w-auto !py-1" value={choice} onChange={(e) => setChoice(e.target.value as "claude" | "roboflow")}><option value="claude">Claude AI</option><option value="roboflow">Roboflow model</option></select></>}</span>}
+        {model === "none" && !cloud.on && !cloud.ai && <span>🟠 <b>No trained egg model is installed yet</b>, so automatic detection is off. You can still use the camera and <b>tap each egg</b> to count it.{cloud.problem ? <> <i>Cloud counter: {cloud.problem}.</i></> : null} Training instructions are in the project's <code>ml/</code> folder.</span>}
+        {model === "error" && !cloud.on && !cloud.ai && <span>🔴 The egg detector failed to load, so manual tap-counting is used. Check the model files.</span>}
       </div>
 
       <div className="card space-y-3">
@@ -176,10 +190,11 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
         </div>
 
         {cam !== "on" && <button className="btn w-full py-3" onClick={openCamera}>Open camera</button>}
-        {cam === "on" && !frozen && <button className="btn w-full py-3" onClick={freeze} disabled={counting}>{counting ? "Counting eggs…" : model === "ready" || cloud.on ? "Capture and count" : "Capture, then tap each egg"}</button>}
+        {cam === "on" && !frozen && <button className="btn w-full py-3" onClick={freeze} disabled={counting}>{counting ? "Counting eggs…" : model === "ready" || cloud.on || cloud.ai ? "Capture and count" : "Capture, then tap each egg"}</button>}
 
         {frozen && (<div className="space-y-3">
           <p className="text-xs text-stone-500">Tap a box to remove a wrong detection (it turns red). Tap an empty spot to mark an egg the camera missed. Amber dashed boxes are uncertain.</p>
+          {engine === "claude" && <p className="rounded-lg bg-white/5 p-3 text-sm">🤖 Claude counted this photo. Its markers are approximate: check that each egg has exactly one marker, tap extras to remove them, and tap empty spots to add missed eggs.</p>}
           {poorVisibility && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">⚠ The detector is not confident. Try another angle, better light, or fewer overlapping eggs, and check the count carefully.</p>}
           <div className="flex items-center justify-between rounded-xl bg-white/5 p-3"><div><div className="label !mb-0">Eggs counted</div><div className="text-3xl font-bold">{count}</div>
             <div className="text-xs text-stone-500">{engine !== "manual" ? `${detected} detected` : "manual"} · {items.filter((i) => i.kind === "manual").length} added · {items.filter((i) => i.removed).length} removed{hidden ? ` · ${hidden > 0 ? "+" : ""}${hidden} hidden` : ""}</div></div>
