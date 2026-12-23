@@ -58,7 +58,7 @@ export default function Scanner({ products, businessId, mode }: { products: Prod
 
   // Claude counts the eggs and returns each egg's position as fractions of the photo
   const aiDetect = async (c: HTMLCanvasElement): Promise<Box[]> => {
-    const k = Math.min(1, 1280 / Math.max(c.width, c.height)), t = document.createElement("canvas");
+    const k = Math.min(1, 1024 / Math.max(c.width, c.height)), t = document.createElement("canvas");
     t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d")!.drawImage(c, 0, 0, t.width, t.height);
     const blob: Blob = await new Promise((res, rej) => t.toBlob((b) => (b ? res(b) : rej(new Error("could not prepare the photo"))), "image/jpeg", 0.85));
     const fd = new FormData(); fd.append("image", blob, "tray.jpg");
