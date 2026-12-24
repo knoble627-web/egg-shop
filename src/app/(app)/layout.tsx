@@ -31,12 +31,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
     );
   }
-  let openAlerts = 0; let reviewAdmin = false;
+  let openAlerts = 0; let reviewAdmin = false; let isDev = false;
   if (role !== "attendant") {
     const sb2 = await createClient();
     const { count } = await sb2.from("anomaly_alerts").select("id", { count: "exact", head: true }).in("status", ["new", "under_review"]);
     openAlerts = count ?? 0;
     const { data: ra } = await sb2.rpc("is_review_admin"); reviewAdmin = !!ra;
+    const { data: dv } = await sb2.rpc("is_app_admin"); isDev = !!dv;
   }
   const links: { href: string; label: string; icon: string }[] = [
     { href: "/dashboard", label: "Dashboard", icon: "home" },
@@ -48,8 +49,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(role !== "attendant" ? [{ href: "/debts", label: "Debts", icon: "wallet" }, { href: "/expenses", label: "Expenses", icon: "tag" }, { href: "/reports", label: "Reports", icon: "chart" }, { href: "/stock-counts", label: "Stock counts", icon: "check" },
       { href: "/health", label: openAlerts > 0 ? `Health (${openAlerts})` : "Health Monitor", icon: "shield" }] : []),
     { href: "/account", label: "My account", icon: "staff" },
+    ...(isDev && role === "owner" ? [{ href: "/training", label: "Teach the counter", icon: "camera" }] : []),
     ...(reviewAdmin ? [{ href: "/review", label: "Claude Review", icon: "spark" }] : []),
-    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }, { href: "/training", label: "Training photos", icon: "camera" }, { href: "/settings/reports", label: "Daily report emails", icon: "chart" }] : []),
+    ...(role === "owner" ? [{ href: "/products", label: "Products", icon: "egg" }, { href: "/employees", label: "Staff", icon: "staff" }, { href: "/audit", label: "Audit log", icon: "log" }, { href: "/settings/reports", label: "Daily report emails", icon: "chart" }] : []),
   ];
   const liveTables = role === "attendant" ? ["sales", "payments", "inventory"] : ["sales", "payments", "inventory", "expenses", "anomaly_alerts"];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", hour: "numeric", hour12: false }).format(new Date())) % 24;

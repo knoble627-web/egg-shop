@@ -1,4 +1,4 @@
-# Egg Shop Management System (Phase 12, Claude AI egg counter option)
+# Egg Shop Management System (Phase 13b, developer-only teaching)
 Next.js + TypeScript + Tailwind + Supabase.
 
 Included: sign in, dashboard (stock + today sales/cash/credit), products, inventory + stock receiving, POS (trays/half-trays/loose, split payments, credit, change), printable receipts, customers, repayments, debts, statements.

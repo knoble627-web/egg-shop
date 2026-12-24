@@ -1,0 +1,14 @@
+import { execSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
+mkdirSync("/tmp/voc-test", { recursive: true });
+execSync("npx tsc src/lib/voc.ts --outDir /tmp/voc-test --module esnext --target es2020 --skipLibCheck", { stdio: "inherit" });
+writeFileSync("/tmp/voc-test/package.json", '{"type":"module"}');
+const { toVoc } = await import("/tmp/voc-test/voc.js");
+const x = toVoc("eggshop-1.jpg", 1000, 800, [[10.4, 20, 110, 130], [900, 700, 1200, 900], [5, 5, 6, 6], [Number.NaN, 1, 50, 50]], "egg");
+assert.equal((x.match(/<object>/g) ?? []).length, 2, "tiny and invalid boxes dropped");
+assert.ok(x.includes("<xmin>10</xmin><ymin>20</ymin><xmax>110</xmax><ymax>130</ymax>"), "box rounded");
+assert.ok(x.includes("<xmax>1000</xmax><ymax>800</ymax>"), "box clamped to the image");
+assert.ok(x.includes("<filename>eggshop-1.jpg</filename>") && x.includes("<width>1000</width>"), "filename and size present");
+assert.ok(!toVoc("a<b>.jpg", 10, 10, [], 'e"g').includes("<b>"), "escaped");
+console.log("VOC ANNOTATION TESTS PASSED");

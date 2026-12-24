@@ -57,9 +57,3 @@ The app can send a captured photo to Roboflow's hosted API through its own serve
 A locally installed model (Option A) always takes priority over the cloud counter.
 You can also label and train your own model inside Roboflow's website instead of Colab, then use that model's ID here.
 Notes: photos leave the device to Roboflow; calls are billed in credits per image; keep a credit limit in the Roboflow dashboard.
-
----
-# Option C: Claude AI counter (no training, uses your ANTHROPIC_API_KEY)
-The scanner can ask Claude to find and count the eggs in each captured photo (`/api/count-eggs-ai`). It needs no training, but it is an estimate:
-vision models can miscount crowded or overlapping eggs, and the marker positions are approximate. Staff always check and correct before confirming.
-Set `COUNTER_ENGINE=roboflow` to prefer the Roboflow model when both are on; otherwise Claude is the default. Each photo costs a small amount of Anthropic credit; set a monthly limit in the Anthropic console.
